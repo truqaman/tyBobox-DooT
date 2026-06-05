@@ -1,0 +1,105 @@
+version: "3.9"
+
+# ============================================================
+# tyBoBox — One-Click Local Development Stack
+# Usage: docker compose up
+# ============================================================
+
+services:
+
+  # ── PostgreSQL ──────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: tybobox-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB:       tybobox
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ── Hardhat local node ───────────────────────────────────────
+  hardhat:
+    build:
+      context: ./contracts
+      dockerfile: Dockerfile.hardhat
+    container_name: tybobox-hardhat
+    restart: unless-stopped
+    ports:
+      - "8545:8545"
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8545", "-X", "POST", "-H", "Content-Type: application/json",
+             "-d", "{\"jsonrpc\":\"2.0\",\"method\":\"eth_blockNumber\",\"params\":[],\"id\":1}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # ── Contract deployer (runs once after hardhat is ready) ─────
+  deployer:
+    build:
+      context: ./contracts
+      dockerfile: Dockerfile.hardhat
+    container_name: tybobox-deployer
+    depends_on:
+      hardhat:
+        condition: service_healthy
+    environment:
+      - DEPLOYER_PRIVATE_KEY=${DEPLOYER_PRIVATE_KEY:-0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80}
+      - FEE_RECIPIENT=${FEE_RECIPIENT:-0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266}
+    command: >
+      sh -c "sleep 3 && npx hardhat run scripts/deploy.ts --network localhost"
+    volumes:
+      - ./contracts/deployments:/app/deployments
+
+  # ── API server ───────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: tybobox-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "5000:5000"
+    env_file: .env
+    environment:
+      PORT: 5000
+      NODE_ENV: development
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/tybobox
+      RPC_URL: http://hardhat:8545
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:5000/api/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ── Frontend dev server ──────────────────────────────────────
+  frontend:
+    build:
+      context: ./artifacts/frontend
+      dockerfile: Dockerfile.frontend
+    container_name: tybobox-frontend
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    env_file: .env
+    environment:
+      PORT: 3000
+      VITE_TYBOBOX_ADDRESS: ${VITE_TYBOBOX_ADDRESS:-}
+      VITE_MAGIC_PUBLISHABLE_KEY: ${VITE_MAGIC_PUBLISHABLE_KEY:-pk_live_REPLACE_ME}
+
+volumes:
+  postgres_data:

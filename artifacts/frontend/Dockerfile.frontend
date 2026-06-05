@@ -1,0 +1,17 @@
+FROM node:20-alpine AS builder
+WORKDIR /app
+
+RUN npm install -g pnpm@9
+
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY lib/ ./lib/
+COPY artifacts/frontend/ ./artifacts/frontend/
+
+RUN pnpm install --frozen-lockfile
+RUN pnpm --filter @workspace/frontend run build
+
+FROM nginx:alpine
+COPY --from=builder /app/artifacts/frontend/dist /usr/share/nginx/html
+COPY artifacts/frontend/nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 3000
+CMD ["nginx", "-g", "daemon off;"]
