@@ -1,0 +1,1 @@
+- [tyBoBox magic-sdk blocker](tybobox-magic-sdk.md) — magic-sdk has a blocked transitive dep (es5-ext) in Replit; use the stub + install separately in prod.
