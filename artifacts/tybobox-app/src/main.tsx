@@ -1,3 +1,7 @@
+import { Buffer } from "buffer";
+if (typeof (globalThis as Record<string, unknown>).Buffer === "undefined") {
+  (globalThis as Record<string, unknown>).Buffer = Buffer;
+}
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
