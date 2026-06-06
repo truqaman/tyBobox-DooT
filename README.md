@@ -1,6 +1,6 @@
-# tyBoBox — Crypto Gift Boxes
+# tyBoBox — Crypto Gift Boxes 🎁
 
-> Send ERC-20 tokens or MATIC as surprise gifts on Polygon. Recipients claim gaslessly — no wallet required.
+> Send ERC-20 tokens or MATIC as surprise gifts on Polygon zkEVM. Recipients claim gaslessly — no wallet required. AI agents can operate under policy-enforced spending limits via **Vincent (Lit Protocol)**.
 
 **Live at:** [fill after deployment]  
 **DUNE Dashboard:** [fill after deployment]  
@@ -10,118 +10,110 @@
 
 ## What is tyBoBox?
 
-tyBoBox is a gasless crypto gift box protocol on Polygon zkEVM. Senders lock tokens behind a ZK commitment (keccak256 secret + recipient). The recipient gets a QR code or URL containing the encrypted secret. Claiming is free — a backend relayer (Alchemy Paymaster / Sequence relayer) sponsors the gas.
+tyBoBox is a gasless crypto gift-box protocol on **Polygon zkEVM**. Senders lock tokens behind a ZK commitment (`keccak256(secret ‖ recipient)`). The recipient gets a QR code or URL containing the secret. Claiming is free — a backend relayer sponsors the gas.
 
 ```
-Sender → locks tokens on-chain → gets QR code
+Sender → locks tokens on-chain → gets QR code / URL
          ↓
 Recipient scans QR → backend relayer claims → tokens arrive (gas-free)
 ```
+
+As a **Vincent app**, tyBoBox also supports AI-agent wallets: agents can create and claim gift boxes under user-defined spending policies enforced by the Lit Protocol network.
 
 ---
 
 ## Tech Stack
 
 | Layer | Technology |
-|-------|-----------|
-| Smart contracts | Solidity 0.8.24, Hardhat |
+|---|---|
+| Monorepo | pnpm workspaces, Node.js 24, TypeScript 5.9 |
+| Smart contracts | Solidity 0.8.24, Hardhat, OpenZeppelin v5 |
 | L2 network | Polygon zkEVM (Cardona testnet + mainnet) |
 | Account abstraction | Alchemy Light Account + Paymaster |
 | Email wallet | Magic.link (embedded wallet) |
+| AI agent wallet | **Vincent / Lit Protocol** (`@lit-protocol/vincent-app-sdk`) |
 | Gasless relay | Sequence SDK relayer |
 | Mainnet RPC | GetBlock dedicated endpoint |
 | Automation | Gelato (yield vault rebalancing) |
 | Cross-chain | LayerZero V2 OFT |
 | Analytics | DUNE (5 queries, operator dashboard) |
-| Backend | Express 5, TypeScript |
-| Frontend | React + Vite + TailwindCSS |
+| Backend | Express 5, TypeScript, Zod |
+| Frontend | React 19 + Vite + TailwindCSS v4 |
 | Database | PostgreSQL + Drizzle ORM |
-| Infrastructure | Docker Compose |
-
----
-
-## Quick Start
-
-### Option A: Docker (recommended)
-
-```bash
-cp .env.example .env
-# Edit .env — add your Alchemy key and Magic publishable key at minimum
-docker compose up
-```
-
-- Frontend: http://localhost:3000
-- API: http://localhost:5000
-- Hardhat node: http://localhost:8545
-
-### Option B: Manual
-
-**Prerequisites:** Node.js 20+, pnpm 9+, PostgreSQL
-
-```bash
-# 1. Install
-pnpm install
-
-# 2. Configure
-cp .env.example .env   # fill in your keys
-
-# 3. Start Hardhat node
-cd contracts && pnpm run node
-
-# 4. Deploy contracts (new terminal)
-cd contracts && pnpm run deploy:local
-
-# 5. Copy TyBoBox address to .env
-# TYBOBOX_CONTRACT_ADDRESS=0x...
-# VITE_TYBOBOX_ADDRESS=0x...
-
-# 6. Start API
-pnpm --filter @workspace/api-server run dev
-
-# 7. Start frontend
-pnpm --filter @workspace/frontend run dev
-```
 
 ---
 
 ## Project Structure
 
 ```
-tyBoBox/
-├── contracts/                  # Solidity contracts + Hardhat
+tyBobox-DooT/
+├── contracts/                    # Solidity contracts + Hardhat
 │   ├── src/
-│   │   ├── TyBoBox.sol         # Core gift box logic
-│   │   ├── TyBoBoxYieldVault.sol  # Yield strategy wrapper
-│   │   ├── TyBoBoxOFT.sol      # LayerZero cross-chain OFT
-│   │   └── MockERC20.sol       # Test token
-│   ├── test/
-│   │   └── TyBoBox.test.ts     # >90% coverage test suite
-│   ├── scripts/
-│   │   └── deploy.ts           # Multi-network deployment script
-│   └── hardhat.config.ts       # Network config (local, testnet, mainnet)
+│   │   ├── TyBoBox.sol           # Core gift box (ZK commitment, claim, refund)
+│   │   ├── TyBoBoxYieldVault.sol # Yield strategy wrapper (Gelato-managed)
+│   │   └── TyBoBoxOFT.sol        # LayerZero cross-chain OFT
+│   ├── test/TyBoBox.test.ts      # >90% coverage test suite
+│   └── scripts/deploy.ts         # Multi-network deploy script
 │
 ├── artifacts/
-│   ├── api-server/             # Express backend
-│   │   └── src/routes/tybobox/
-│   │       ├── boxes.ts        # Box CRUD + commitment utils
-│   │       ├── relay.ts        # Gasless claim relayer
-│   │       ├── webhooks.ts     # Alchemy / Sequence / Gelato webhooks
-│   │       └── gelato.ts       # Gelato task management
-│   └── frontend/               # React + Vite frontend
+│   ├── tybobox-app/              # React + Vite frontend
+│   │   └── src/
+│   │       ├── pages/            # Home, Login, Create, Claim, Dashboard, Vincent
+│   │       ├── hooks/            # useAuth, useBoxes, useIndexed, useVincent ✨
+│   │       └── lib/              # tybobox.ts, magic.ts, vincent.ts ✨, config.ts
+│   └── api-server/               # Express 5 API
 │       └── src/
-│           ├── pages/          # Home, Login, Create, Claim, Dashboard
-│           ├── components/     # Layout, QRCode, StatusBadge
-│           ├── hooks/          # useAuth, useBoxes
-│           └── lib/            # config, magic, tybobox utils
+│           ├── routes/
+│           │   ├── tybobox/      # Boxes, relay, webhooks, gelato
+│           │   └── vincent.ts    # Vincent JWT verify + config ✨
+│           └── lib/              # indexer, logger, db
 │
-├── dune/
-│   ├── queries.sql             # 5 DUNE analytics queries
-│   └── README.md               # How to set up the dashboard
-│
-├── docker-compose.yml          # One-click local stack
-├── .env.example                # Environment template
-├── DEPLOYMENT_REPORT.md        # Post-deployment checklist + addresses
-└── AGENT_SKILL.md              # Agent skill descriptor
+├── lib/
+│   ├── db/                       # Drizzle schema + migrations
+│   └── api-spec/                 # OpenAPI YAML + codegen
+├── dune/                         # 5 Dune analytics queries
+├── .env.example                  # All environment variables documented
+└── DEPLOYMENT_REPORT.md          # Deployment checklist + address table
+```
+
+---
+
+## Quick Start
+
+### Prerequisites
+Node.js 24+, pnpm 10+, PostgreSQL
+
+### Install
+```bash
+pnpm install
+cd contracts && pnpm install
+```
+
+### Configure
+```bash
+cp .env.example .env
+# Required minimum:
+#   DATABASE_URL, RELAYER_PRIVATE_KEY, VITE_TYBOBOX_ADDRESS
+#   VITE_MAGIC_PUBLISHABLE_KEY, ALCHEMY_API_KEY
+```
+
+### Develop
+```bash
+# API server (port 5000)
+pnpm --filter @workspace/api-server run dev
+
+# Frontend (port from env)
+pnpm --filter @workspace/frontend run dev
+```
+
+### Contracts
+```bash
+cd contracts
+pnpm run node            # local Hardhat node
+pnpm run test            # test suite (target >90% coverage)
+pnpm run deploy:local    # deploy to Hardhat
+pnpm run deploy:testnet  # deploy to Polygon zkEVM Cardona
+pnpm run deploy:mainnet  # deploy via GetBlock to mainnet
 ```
 
 ---
@@ -137,25 +129,22 @@ createBox / createNativeBox
   └─ emits BoxCreated
 
 claimBox(boxId, secret, recipient)
-  └─ verifies: commitment matches
+  └─ verifies commitment matches
   └─ verifies: not expired, not already claimed
   └─ records nullifier (replay protection)
   └─ transfers tokens minus protocol fee
   └─ emits BoxClaimed
 
 refundBox(boxId)
-  └─ only after expiry
-  └─ only by original sender
+  └─ only after expiry, only by sender
   └─ emits BoxRefunded
 ```
 
 ### TyBoBoxYieldVault.sol
-
-Wraps any yield strategy (Aave, Compound) to earn yield on unclaimed tokens. Gelato automation triggers rebalancing.
+Wraps any yield strategy (Aave, Compound) to earn yield on unclaimed tokens. Gelato automation triggers periodic rebalancing.
 
 ### TyBoBoxOFT.sol
-
-LayerZero V2 OFT wrapper. Mints a claim ticket when a box is created, burns it and bridges when recipient wants to receive on another chain.
+LayerZero V2 OFT wrapper. Mints a claim ticket on box creation; burns and bridges it when the recipient wants to receive on another chain.
 
 ---
 
@@ -164,7 +153,7 @@ LayerZero V2 OFT wrapper. Mints a claim ticket when a box is created, burns it a
 ```
 Recipient clicks claim link
         ↓
-Frontend sends POST /api/tybobox/relay/claim
+Frontend → POST /api/tybobox/relay/claim
         ↓
 Backend relayer wallet signs & submits tx
         ↓
@@ -172,56 +161,91 @@ claimBox() executes on-chain (relayer pays gas)
         ↓
 Tokens arrive in recipient's wallet
         ↓
-Alchemy webhook fires → backend marks box claimed
+Alchemy webhook → backend marks box as claimed
 ```
 
 ---
 
-## Deployment
+## Vincent AI Agent Integration ✨
 
-See **DEPLOYMENT_REPORT.md** for the full checklist and post-deployment addresses.
+tyBoBox is a registered **Vincent app** — AI agents can create and claim gift boxes under user-defined spending policies enforced by the Lit Protocol network.
 
-| Command | Description |
-|---------|-------------|
-| `cd contracts && pnpm run deploy:local` | Deploy to Hardhat node |
-| `cd contracts && pnpm run deploy:testnet` | Deploy to Polygon zkEVM Cardona |
-| `cd contracts && pnpm run deploy:mainnet` | Deploy to Polygon zkEVM Mainnet (GetBlock) |
-| `cd contracts && pnpm run test` | Run test suite |
-| `cd contracts && pnpm run coverage` | Coverage report (target >90%) |
+### How it works
+
+1. **User authorizes** — visits `/vincent`, clicks "Authorize via Vincent", sets policies on the Vincent connect page.
+2. **JWT issued** — Vincent redirects back with a signed JWT scoped to this app.
+3. **Agent acts** — AI agent uses the JWT + a delegatee signer to call `POST /api/vincent/verify` and execute Vincent Abilities.
+4. **Policy enforced** — Lit Protocol network enforces all policies before any tx is signed.
+
+### Vincent endpoints
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/api/vincent/verify` | Verify a Vincent JWT → return decoded payload |
+| `GET` | `/api/vincent/config` | Return Vincent app config (appId, network, delegatee) |
+
+### Setup
+
+```bash
+# .env
+VITE_VINCENT_APP_ID=<your-vincent-app-id>      # frontend: enables Vincent UI
+VINCENT_APP_ID=<your-vincent-app-id>           # backend: config endpoint
+VINCENT_DELEGATEE_ADDRESS=<delegatee-address>  # agent's delegatee wallet
+VINCENT_NETWORK=datil                          # datil-dev for testing
+```
+
+Get your App ID from the [Vincent Dashboard](https://dashboard.heyvincent.ai).
 
 ---
 
-## Required API Keys
+## All Environment Variables
 
-See `.env.example` for all variables. Minimum for local development:
+See [`.env.example`](.env.example) for full documentation. Key vars:
 
-- `VITE_MAGIC_PUBLISHABLE_KEY` — from [Magic Dashboard](https://dashboard.magic.link)
-- `ALCHEMY_API_KEY` — from [Alchemy Dashboard](https://dashboard.alchemy.com)
-- `RELAYER_PRIVATE_KEY` — wallet funded with MATIC for gas
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `RELAYER_PRIVATE_KEY` | Funded MATIC wallet for gasless claims |
+| `VITE_TYBOBOX_ADDRESS` | Deployed TyBoBox contract address |
+| `TYBOBOX_CONTRACT_ADDRESS` | Same, server-side |
+| `VITE_MAGIC_PUBLISHABLE_KEY` | Magic.link for email-based auth |
+| `ALCHEMY_API_KEY` | Webhooks + gas estimation |
+| `VITE_VINCENT_APP_ID` | Vincent App ID (enables AI agent auth) |
+| `VINCENT_APP_ID` | Server-side Vincent App ID |
+| `VINCENT_DELEGATEE_ADDRESS` | Agent delegatee wallet |
+| `VINCENT_NETWORK` | `datil` (mainnet) or `datil-dev` (testnet) |
 
 ---
 
 ## Security
 
-- All state-changing functions use `ReentrancyGuard`
+- All state-changing contract functions use `ReentrancyGuard`
 - Contract is `Pausable` (owner can halt in emergency)
 - Nullifiers prevent double-claim replay attacks
-- Protocol fee is hard-capped at 10% in contract
-- Alchemy webhook signature HMAC-SHA256 verified in production
+- Protocol fee hard-capped at 10% in contract
+- Alchemy webhook HMAC-SHA256 verified in production
+- Vincent JWTs are cryptographically verified against Lit Protocol network
 - Relayer wallet should hold minimal MATIC (just enough for gas)
 
 ---
 
-## DUNE Analytics
+## Analytics
 
-5 queries covering:
+5 Dune queries pre-built in [`dune/queries.sql`](dune/queries.sql):
+
 1. Daily gift flow (creates vs claims)
 2. Protocol revenue by token
 3. Time-to-claim histogram
 4. Top senders leaderboard
-5. Claim/refund/active breakdown
+5. Claim / refund / active box breakdown
 
-See `dune/README.md` for setup instructions.
+See [`dune/README.md`](dune/README.md) for dashboard setup instructions.
+
+---
+
+## Deployment
+
+See [`DEPLOYMENT_REPORT.md`](DEPLOYMENT_REPORT.md) for the full checklist and contract addresses.
 
 ---
 
