@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "../hooks/useAuth";
+import { VINCENT_APP_ID } from "../lib/vincent";
 
 export default function LoginPage() {
   const { login, user } = useAuth();
@@ -63,6 +64,23 @@ export default function LoginPage() {
             ) : "Continue with Email"}
           </button>
         </form>
+
+        {VINCENT_APP_ID > 0 && (
+          <>
+            <div className="relative flex items-center gap-3">
+              <div className="flex-1 h-px bg-white/10" />
+              <span className="text-xs text-gray-500">or use AI agent wallet</span>
+              <div className="flex-1 h-px bg-white/10" />
+            </div>
+            <button
+              type="button"
+              onClick={() => setLocation("/vincent")}
+              className="py-3 rounded-xl text-purple-300 font-semibold border border-purple-700/40 hover:border-purple-500/60 transition-colors flex items-center justify-center gap-2"
+            >
+              <span>🤖</span> Connect with Vincent
+            </button>
+          </>
+        )}
 
         <div className="text-xs text-gray-500 text-center leading-relaxed">
           Powered by <span className="text-purple-400">Magic.link</span>.

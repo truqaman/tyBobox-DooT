@@ -10,6 +10,7 @@ export const config = {
   tyBoBoxOFTAddress: import.meta.env.VITE_TYBOBOX_OFT_ADDRESS ?? "",
   apiBase:     "/api/tybobox",
   duneDashboardUrl: import.meta.env.VITE_DUNE_DASHBOARD_URL ?? "https://dune.com/tybobox",
+  vincentAppId: parseInt(import.meta.env.VITE_VINCENT_APP_ID ?? "0"),
 } as const;
 
 export type Config = typeof config;

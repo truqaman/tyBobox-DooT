@@ -6,6 +6,7 @@ import LoginPage from "./pages/LoginPage";
 import CreateBoxPage from "./pages/CreateBoxPage";
 import ClaimBoxPage from "./pages/ClaimBoxPage";
 import DashboardPage from "./pages/DashboardPage";
+import VincentPage from "./pages/VincentPage";
 
 export default function App() {
   return (
@@ -15,6 +16,7 @@ export default function App() {
           <Switch>
             <Route path="/"              component={HomePage} />
             <Route path="/login"         component={LoginPage} />
+            <Route path="/vincent"       component={VincentPage} />
             <Route path="/create"        component={CreateBoxPage} />
             <Route path="/claim/:boxId"  component={ClaimBoxPage} />
             <Route path="/claim"         component={ClaimBoxPage} />

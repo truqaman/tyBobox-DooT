@@ -76,6 +76,7 @@
     "zod": "catalog:"
   },
   "dependencies": {
+    "@lit-protocol/vincent-app-sdk": "^2.7.0",
     "ethers": "^6.16.0",
     "qrcode": "^1.5.4"
   }
